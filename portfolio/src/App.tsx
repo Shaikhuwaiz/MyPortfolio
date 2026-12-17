@@ -20,6 +20,12 @@ interface Station {
   depth: number
   centerP: number
   isGap: boolean
+  lastAlpha?: number
+  lastScale?: number
+  lastZ?: number
+  lastVisible?: boolean
+  lastPointer?: boolean
+  lastOnScreen?: boolean
 }
 
 const GALAXY_FOCAL: [number, number] = [0.5, 0.5]
@@ -74,12 +80,14 @@ function App() {
     const track = trackRef.current
     if (!journey || !track) return
 
+    window.scrollTo(0, 0)
     const lenis = new Lenis({
       lerp: 0.1,
       smoothWheel: true,
       respectReducedMotion: true,
       autoRaf: false,
     })
+    lenis.scrollTo(0, { immediate: true })
     lenis.on('scroll', ScrollTrigger.update)
 
     const rafLenis = (time: number) => {
@@ -114,6 +122,12 @@ function App() {
       for (const s of stations) {
         s.el.style.opacity = '0'
         s.el.style.visibility = 'hidden'
+        s.lastAlpha = undefined
+        s.lastScale = undefined
+        s.lastZ = undefined
+        s.lastVisible = undefined
+        s.lastPointer = undefined
+        s.lastOnScreen = undefined
       }
     }
 
@@ -226,12 +240,33 @@ function App() {
         const rel = s.centerP - smoothP
         const alpha = stationAlpha(rel, s.isGap)
         const scale = stationScale(rel, s.isGap)
-        s.el.style.opacity = alpha.toFixed(3)
-        s.el.style.transform = `translate3d(0, 0, 0) scale(${scale.toFixed(4)})`
-        s.el.style.zIndex = String(Math.round(scale * 10000))
-        s.el.style.visibility = alpha > 0.02 ? 'visible' : 'hidden'
-        s.el.style.pointerEvents = alpha > 0.45 ? 'auto' : 'none'
-        s.el.classList.toggle('is-on-screen', alpha > 0.02)
+        const visible = alpha > 0.02
+        const pointer = alpha > 0.45
+        const z = Math.round(scale * 10000)
+        if (s.lastAlpha !== alpha) {
+          s.el.style.opacity = alpha.toFixed(3)
+          s.lastAlpha = alpha
+        }
+        if (s.lastScale !== scale) {
+          s.el.style.transform = `translate3d(0, 0, 0) scale(${scale.toFixed(4)})`
+          s.lastScale = scale
+        }
+        if (s.lastZ !== z) {
+          s.el.style.zIndex = String(z)
+          s.lastZ = z
+        }
+        if (s.lastVisible !== visible) {
+          s.el.style.visibility = visible ? 'visible' : 'hidden'
+          s.lastVisible = visible
+        }
+        if (s.lastPointer !== pointer) {
+          s.el.style.pointerEvents = pointer ? 'auto' : 'none'
+          s.lastPointer = pointer
+        }
+        if (s.lastOnScreen !== visible) {
+          s.el.classList.toggle('is-on-screen', visible)
+          s.lastOnScreen = visible
+        }
       }
 
       const contactY = st.start + contactP * (st.end - st.start)

@@ -45,7 +45,7 @@ uniform float uLightMode;
 
 varying vec2 vUv;
 
-#define NUM_LAYER 4.0
+#define NUM_LAYER 3.0
 #define STAR_COLOR_CUTOFF 0.2
 #define MAT45 mat2(0.7071, -0.7071, 0.7071, 0.7071)
 #define PERIOD 3.0
@@ -282,7 +282,9 @@ export function Galaxy({
     const ctn = ctnDom.current;
     const renderer = new Renderer({
       alpha: transparent,
-      premultipliedAlpha: false
+      premultipliedAlpha: false,
+      powerPreference: 'high-performance',
+      dpr: 0.8
     });
     const gl = renderer.gl;
 
@@ -331,27 +333,32 @@ export function Galaxy({
       }
     });
 
+    let ready = false;
     function resize() {
-      const scale = 1;
-      renderer.setSize(ctn.offsetWidth * scale, ctn.offsetHeight * scale);
+      renderer.setSize(ctn.offsetWidth, ctn.offsetHeight);
       program.uniforms.uResolution.value = new Color(
         gl.canvas.width,
         gl.canvas.height,
         gl.canvas.width / gl.canvas.height
       );
+      if (disableAnimation && ready) {
+        step(performance.now());
+      }
     }
     window.addEventListener('resize', resize, false);
     resize();
 
     const geometry = new Triangle(gl);
     const mesh = new Mesh(gl, { geometry, program });
-    let animateId: number;
+    let animateId = 0;
+    let lastDraw = 0;
+    const FRAME_INTERVAL = 1000 / 30;
     ctn.appendChild(gl.canvas);
     resize();
+    ready = true;
     previousTime.current = performance.now();
 
-    function update(t: number) {
-      animateId = requestAnimationFrame(update);
+    function step(t: number) {
       const frameDelta = Math.min(0.1, Math.max(0, (t - previousTime.current) * 0.001));
       previousTime.current = t;
       if (!disableAnimation) {
@@ -403,7 +410,23 @@ program.uniforms.uRadialStretch.value = velocityMagnitude * 3.5;
 
       renderer.render({ scene: mesh });
     }
-    animateId = requestAnimationFrame(update);
+
+    function update(t: number) {
+      animateId = requestAnimationFrame(update);
+      if (document.hidden) {
+        previousTime.current = t;
+        return;
+      }
+      if (t - lastDraw < FRAME_INTERVAL) return;
+      lastDraw = t;
+      step(t);
+    }
+
+    if (disableAnimation) {
+      step(performance.now());
+    } else {
+      animateId = requestAnimationFrame(update);
+    }
 
     function handleMouseMove(e: MouseEvent) {
       const rect = ctn.getBoundingClientRect();
@@ -424,6 +447,7 @@ program.uniforms.uRadialStretch.value = velocityMagnitude * 3.5;
     }
 
     return () => {
+      ready = false;
       cancelAnimationFrame(animateId);
       window.removeEventListener('resize', resize);
       if (mouseInteraction) {
