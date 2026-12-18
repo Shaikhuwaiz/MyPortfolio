@@ -28,12 +28,30 @@ export const FOCUS_AREAS = [
   'Reliability',
 ] as const
 
-export const FEATURED_PROJECT = {
-  name: 'Talaria',
-  tag: 'Freight tracking platform',
-  desc: 'Freight tracking platform.',
-  tags: ['Logistics', 'Tracking', 'Freight'],
-} as const
+export const HUGGINGFACE_PROJECTS = [
+  {
+    title: 'Qwen2.5-VL-3B-UI-Grounding-SFT',
+    kind: 'Hugging Face Model',
+    type: 'Fine-tuned Image-Text-to-Text vision-language model for UI grounding',
+    url: 'https://huggingface.co/OwaizShaikh/Qwen2.5-VL-3B-UI-Grounding-SFT',
+    points: [
+      'Fine-tuned Qwen2.5-VL-3B-Instruct with 4-bit QLoRA SFT to return strict UI bounding-box JSON (`bbox` + `label`).',
+      'Achieved 100% valid JSON and schema compliance, with 95.11% mean IoU on the held-out synthetic UI set.',
+      'Cut output tokens by 26.8% (41 → 30 per query) and improved average inference latency by 14.1% over the base model.',
+    ],
+  },
+  {
+    title: 'Florence2 UI Grounding',
+    kind: 'Hugging Face Space',
+    type: 'Interactive vision app for object detection and bounding-box grounding',
+    url: 'https://huggingface.co/spaces/OwaizShaikh/florence2-ui-grounding',
+    points: [
+      'Built an interactive Gradio app around Microsoft Florence-2-base on Hugging Face ZeroGPU for UI and image grounding.',
+      'Implemented two grounding modes—object detection and dense region captioning—to locate elements in uploaded screenshots.',
+      'Generated annotated bounding-box overlays alongside raw coordinate JSON for instant visual inspection.',
+    ],
+  },
+] as const
 
 export const OTHER_PROJECTS = [
   { title: 'OpenClaw Gateway', desc: 'Terminal-based system with real-time logs.' },

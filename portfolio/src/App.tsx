@@ -384,6 +384,14 @@ function App() {
       touchStartY = 0
     }
     const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null
+      if (
+        target?.closest(
+          'input, textarea, select, button, a, [contenteditable="true"], .agent-relay',
+        )
+      ) {
+        return
+      }
       const down = ['ArrowDown', 'PageDown', ' ', 'End'].includes(e.key)
       const up = ['ArrowUp', 'PageUp', 'Home'].includes(e.key)
       if (!down && !up) return

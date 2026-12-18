@@ -280,11 +280,17 @@ export function Galaxy({
   useEffect(() => {
     if (!ctnDom.current) return;
     const ctn = ctnDom.current;
+    const getDpr = () => {
+      const pixels = window.innerWidth * window.innerHeight;
+      if (pixels > 1800000) return 0.5;
+      if (pixels > 1000000) return 0.6;
+      return 0.7;
+    };
     const renderer = new Renderer({
       alpha: transparent,
       premultipliedAlpha: false,
       powerPreference: 'high-performance',
-      dpr: 0.8
+      dpr: getDpr()
     });
     const gl = renderer.gl;
 
@@ -335,6 +341,7 @@ export function Galaxy({
 
     let ready = false;
     function resize() {
+      renderer.dpr = getDpr();
       renderer.setSize(ctn.offsetWidth, ctn.offsetHeight);
       program.uniforms.uResolution.value = new Color(
         gl.canvas.width,
@@ -352,7 +359,7 @@ export function Galaxy({
     const mesh = new Mesh(gl, { geometry, program });
     let animateId = 0;
     let lastDraw = 0;
-    const FRAME_INTERVAL = 1000 / 30;
+    const FRAME_INTERVAL = 1000 / 24;
     ctn.appendChild(gl.canvas);
     resize();
     ready = true;
@@ -422,10 +429,28 @@ program.uniforms.uRadialStretch.value = velocityMagnitude * 3.5;
       step(t);
     }
 
+    const startLoop = () => {
+      if (animateId || disableAnimation) return;
+      lastDraw = 0;
+      previousTime.current = performance.now();
+      animateId = requestAnimationFrame(update);
+    };
+
+    const handleVisibility = () => {
+      if (document.hidden) {
+        cancelAnimationFrame(animateId);
+        animateId = 0;
+      } else {
+        startLoop();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+
     if (disableAnimation) {
       step(performance.now());
     } else {
-      animateId = requestAnimationFrame(update);
+      startLoop();
     }
 
     function handleMouseMove(e: MouseEvent) {
@@ -449,6 +474,7 @@ program.uniforms.uRadialStretch.value = velocityMagnitude * 3.5;
     return () => {
       ready = false;
       cancelAnimationFrame(animateId);
+      document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('resize', resize);
       if (mouseInteraction) {
         window.removeEventListener('mousemove', handleMouseMove);
